@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Astral Gacha Wheel v7</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #131c31;
+      --card-2: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --border: #283548;
+      --r1: #94a3b8;
+      --r2: #4ade80;
+      --r3: #60a5fa;
+      --r4: #c084fc;
+      --r5: #fbbf24;
+      --r6: #fb7185;
+      --r7: #e879f9;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      background: radial-gradient(circle at top, #172554, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 18px;
+    }
+    .app { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .card {
+      background: rgba(19, 28, 49, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.35);
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .between { justify-content: space-between; }
+    h1 { font-size: 1.45rem; color: var(--accent); }
+    h2 { font-size: 1.05rem; color: var(--accent); margin-bottom: 10px; }
+    .muted { color: var(--muted); font-size: 0.85rem; }
+    select, input, button {
+      background: #0b1120;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 0.92rem;
+    }
+    button { cursor: pointer; background: var(--card-2); font-weight: 600; transition: transform 0.08s ease, opacity 0.15s ease; }
+    button:hover { opacity: 0.92; }
+    button:active { transform: scale(0.98); }
+    .btn-primary { background: linear-gradient(135deg, #0284c7, #2563eb); border-color: #38bdf8; }
+    .btn-gold { background: linear-gradient(135deg, #d97706, #b45309); border-color: var(--r5); }
+    .btn-danger { background: #7f1d1d; border-color: #ef4444; }
+    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .tab-btn { padding: 12px; border-radius: 12px; text-align: center; }
+    .tab-btn.active { background: linear-gradient(135deg, #0284c7, #2563eb); border-color: #7dd3fc; }
+    .tab-panel { display: none; flex-direction: column; gap: 16px; }
+    .tab-panel.active { display: flex; }
+    .pity-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+    .pity-card { background: #0b1120; border: 1px solid var(--border); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+    .bar { height: 8px; background: #1e293b; border-radius: 999px; overflow: hidden; }
+    .bar > div { height: 100%; background: linear-gradient(90deg, var(--accent), var(--r5)); transition: width 0.2s ease; }
+    .wheel-wrap { display: flex; flex-direction: column; align-items: center; gap: 14px; position: relative; }
+    .pointer { width: 0; height: 0; border-left: 14px solid transparent; border-right: 14px solid transparent; border-top: 26px solid var(--r5); filter: drop-shadow(0 2px 6px rgba(0,0,0,0.6)); }
+    #wheel-svg { width: 280px; height: 280px; transition: transform 1.2s cubic-bezier(0.18, 0.89, 0.32, 1); }
+    .results { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+    .pull-card { background: #0b1120; border: 1px solid var(--border); border-radius: 12px; padding: 12px; text-align: center; }
+    .diag { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.82rem; color: #bae6fd; background: #070d19; padding: 8px 12px; border-radius: 10px; border: 1px solid #1e3a5f; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 8px; border-bottom: 1px solid var(--border); text-align: right; font-size: 0.88rem; }
+    .rates-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+    .rate-box { background: #0b1120; border: 1px solid var(--border); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+    .history-list { max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+    .history-item { display: flex; justify-content: space-between; background: #0b1120; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); font-size: 0.86rem; }
+    textarea { width: 100%; min-height: 110px; background: #0b1120; color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 10px; font-family: ui-monospace, monospace; font-size: 0.82rem; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="card">
+      <div class="row between">
+        <div>
+          <h1>Astral Gacha Wheel v7</h1>
+          <div class="muted">استقلالية كاملة للـ Pity لكل بروفايل • دعم 1★ إلى 7★ • تحديث فوري متزامن</div>
+        </div>
+        <div class="row">
+          <select id="profile-select"></select>
+          <button id="delete-profile-btn" class="btn-danger">حذف</button>
+        </div>
+      </div>
+      <div class="row" style="margin-top: 12px;">
+        <input id="new-profile-name" type="text" placeholder="اسم بروفايل جديد..." />
+        <input id="new-profile-pity5" type="number" min="1" value="40" style="width: 90px;" title="Hard Pity 5★" />
+        <button id="add-profile-btn" class="btn-primary">+ إضافة بروفايل</button>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="wheel">العجلة والسحب</button>
+      <button class="tab-btn" data-tab="settings">إعدادات Pity والنسب (1★–7★)</button>
+      <button class="tab-btn" data-tab="items">الشخصيات والأوزان (1★–7★)</button>
+    </div>
+
+    <!-- TAB 1: WHEEL -->
+    <section id="tab-wheel" class="tab-panel active">
+      <div class="card">
+        <div class="row between" style="margin-bottom: 10px;">
+          <h2>عدادات Pity للبروفايل النشط</h2>
+          <button id="reset-pity-btn">تصفير العدادات</button>
+        </div>
+        <div id="pity-cards" class="pity-grid"></div>
+        <div id="diag-bar" class="diag" style="margin-top: 10px;">جاهز</div>
+      </div>
+
+      <div class="card wheel-wrap">
+        <div class="pointer"></div>
+        <svg id="wheel-svg" viewBox="0 0 200 200">
+          <g id="wheel-slices"></g>
+          <circle cx="100" cy="100" r="24" fill="#0b1120" stroke="#38bdf8" stroke-width="3" />
+          <text x="100" y="105" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="700">SPIN</text>
+        </svg>
+        <div class="row">
+          <button id="pull-1-btn" class="btn-primary">سحب x1</button>
+          <button id="pull-10-btn" class="btn-gold">سحب x10</button>
+        </div>
+        <div id="results-grid" class="results" style="width: 100%;"></div>
+      </div>
+
+      <div class="card">
+        <div class="row between">
+          <h2>سجل السحبات</h2>
+          <button id="clear-history-btn">مسح السجل</button>
+        </div>
+        <div id="history-list" class="history-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: SETTINGS -->
+    <section id="tab-settings" class="tab-panel">
+      <div class="card">
+        <h2>نسب الـ Rarity و Soft/Hard Pity (1★–7★)</h2>
+        <div id="rates-grid" class="rates-grid"></div>
+        <div class="row" style="margin-top: 12px;">
+          <button id="save-rates-btn" class="btn-primary">حفظ إعدادات البروفايل</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>نسخ احتياطي JSON</h2>
+        <div class="row" style="margin-bottom: 8px;">
+          <button id="export-json-btn">تصدير JSON</button>
+          <button id="import-json-btn" class="btn-primary">استيراد JSON</button>
+        </div>
+        <textarea id="json-io" placeholder="الصق JSON هنا للاستيراد أو اضغط تصدير..."></textarea>
+      </div>
+    </section>
+
+    <!-- TAB 3: ITEMS -->
+    <section id="tab-items" class="tab-panel">
+      <div class="card">
+        <h2>إضافة شخصية / عنصر (1★–7★)</h2>
+        <div class="row">
+          <input id="item-name" type="text" placeholder="اسم العنصر" />
+          <select id="item-rarity">
+            <option value="1">1★</option>
+            <option value="2">2★</option>
+            <option value="3" selected>3★</option>
+            <option value="4">4★</option>
+            <option value="5">5★</option>
+            <option value="6">6★</option>
+            <option value="7">7★</option>
+          </select>
+          <input id="item-weight" type="number" min="0.1" step="0.1" value="1" style="width: 90px;" />
+          <button id="add-item-btn" class="btn-primary">+ إضافة</button>
+        </div>
+        <table>
+          <thead>
+            <tr><th>الاسم</th><th>الندرة</th><th>الوزن</th><th>حذف</th></tr>
+          </thead>
+          <tbody id="items-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "gacha_full_state_v7";
+    const RARITY_COLORS = {
+      1: "#94a3b8", 2: "#4ade80", 3: "#60a5fa",
+      4: "#c084fc", 5: "#fbbf24", 6: "#fb7185", 7: "#e879f9"
+    };
+
+    const DEFAULT_ITEMS = [
+      { id: "d1", name: "Rusty Dagger", rarity: 1, weight: 1 },
+      { id: "d2", name: "Novice Charm", rarity: 2, weight: 1 },
+      { id: "d3", name: "Iron Blade", rarity: 3, weight: 1 },
+      { id: "d4", name: "Shadow Mage", rarity: 4, weight: 1 },
+      { id: "d5", name: "Solar Dragon", rarity: 5, weight: 1 },
+      { id: "d6", name: "Astral Sovereign", rarity: 6, weight: 1 },
+      { id: "d7", name: "Primordial Deity", rarity: 7, weight: 1 }
+    ];
+
+    function defaultConfig() {
+      return {
+        rates: { 1: 35, 2: 25, 3: 22, 4: 12, 5: 4, 6: 1.5, 7: 0.5 },
+        softPity: { 5: 30, 6: 65, 7: 100 },
+        hardPity: { 5: 40, 6: 80, 7: 120 }
+      };
+    }
+
+    function createProfile(id, name, pity5Hard = 40) {
+      const cfg = defaultConfig();
+      cfg.hardPity[5] = Math.max(1, Number(pity5Hard) || 40);
+      cfg.softPity[5] = Math.max(1, Math.min(cfg.hardPity[5] - 1, Math.floor(cfg.hardPity[5] * 0.75)));
+      return {
+        id,
+        name,
+        pity: { 5: 0, 6: 0, 7: 0 },
+        config: cfg,
+        history: [],
+        pullCount: 0
+      };
+    }
+
+    function createInitialState() {
+      const p1 = createProfile("maitham", "ميثم", 40);
+      const p2 = createProfile("youssef", "يوسف", 20);
+      return {
+        activeProfileId: p1.id,
+        profiles: { [p1.id]: p1, [p2.id]: p2 },
+        items: DEFAULT_ITEMS.slice()
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createInitialState();
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.profiles || typeof parsed.profiles !== "object") return createInitialState();
+        const ids = Object.keys(parsed.profiles);
+        if (!ids.length) return createInitialState();
+        for (const id of ids) {
+          const p = parsed.profiles[id];
+          p.pity = Object.assign({ 5: 0, 6: 0, 7: 0 }, p.pity || {});
+          const def = defaultConfig();
+          p.config = {
+            rates: Object.assign(def.rates, p.config?.rates || {}),
+            softPity: Object.assign(def.softPity, p.config?.softPity || {}),
+            hardPity: Object.assign(def.hardPity, p.config?.hardPity || {})
+          };
+          p.history = Array.isArray(p.history) ? p.history : [];
+          p.pullCount = Number(p.pullCount) || 0;
+        }
+        const activeProfileId = parsed.profiles[parsed.activeProfileId] ? parsed.activeProfileId : ids[0];
+        const items = Array.isArray(parsed.items) && parsed.items.length ? parsed.items : DEFAULT_ITEMS.slice();
+        return { activeProfileId, profiles: parsed.profiles, items };
+      } catch {
+        return createInitialState();
+      }
+    }
+
+    let state = loadState();
+    let wheelAngle = 0;
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function getProfile() {
+      return state.profiles[state.activeProfileId];
+    }
+
+    function pickByWeight(list) {
+      const total = list.reduce((s, x) => s + Math.max(0.0001, Number(x.weight) || 1), 0);
+      let r = Math.random() * total;
+      for (const item of list) {
+        r -= Math.max(0.0001, Number(item.weight) || 1);
+        if (r <= 0) return item;
+      }
+      return list[list.length - 1];
+    }
+
+    function pullSingle() {
+      const p = getProfile();
+      const cfg = p.config;
+
+      p.pity[5] = (Number(p.pity[5]) || 0) + 1;
+      p.pity[6] = (Number(p.pity[6]) || 0) + 1;
+      p.pity[7] = (Number(p.pity[7]) || 0) + 1;
+      p.pullCount = (Number(p.pullCount) || 0) + 1;
+
+      let rarity = null;
+      if (p.pity[7] >= cfg.hardPity[7]) rarity = 7;
+      else if (p.pity[6] >= cfg.hardPity[6]) rarity = 6;
+      else if (p.pity[5] >= cfg.hardPity[5]) rarity = 5;
+
+      if (!rarity) {
+        const rates = Object.assign({}, cfg.rates);
+        for (const r of [7, 6, 5]) {
+          const soft = Number(cfg.softPity[r]) || 9999;
+          const hard = Number(cfg.hardPity[r]) || 9999;
+          if (p.pity[r] >= soft) {
+            const span = Math.max(1, hard - soft + 1);
+            const boost = ((p.pity[r] - soft + 1) / span) * 45;
+            rates[r] = (Number(rates[r]) || 0) + boost;
+          }
+        }
+        const entries = [1, 2, 3, 4, 5, 6, 7].map(r => ({ r, w: Math.max(0, Number(rates[r]) || 0) }));
+        const sum = entries.reduce((a, b) => a + b.w, 0) || 1;
+        let roll = Math.random() * sum;
+        for (const e of entries) {
+          roll -= e.w;
+          if (roll <= 0) { rarity = e.r; break; }
+        }
+        if (!rarity) rarity = 3;
+      }
+
+      if (rarity === 5) p.pity[5] = 0;
+      if (rarity === 6) { p.pity[6] = 0; p.pity[5] = 0; }
+      if (rarity === 7) { p.pity[7] = 0; p.pity[6] = 0; p.pity[5] = 0; }
+
+      let pool = state.items.filter(i => Number(i.rarity) === rarity);
+      if (!pool.length) pool = state.items;
+      const chosen = pickByWeight(pool);
+
+      const entry = {
+        name: chosen.name,
+        rarity,
+        at: Date.now(),
+        pitySnapshot: { 5: p.pity[5], 6: p.pity[6], 7: p.pity[7] }
+      };
+      p.history.unshift(entry);
+      if (p.history.length > 300) p.history.pop();
+      return entry;
+    }
+
+    function runPulls(count) {
+      const results = [];
+      for (let i = 0; i < count; i++) results.push(pullSingle());
+      saveState();
+
+      const last = results[results.length - 1];
+      const sliceDeg = 360 / 7;
+      const targetCenter = (last.rarity - 0.5) * sliceDeg;
+      wheelAngle += 720 + (360 - targetCenter) - (wheelAngle % 360);
+      document.getElementById("wheel-svg").style.transform = `rotate(${wheelAngle}deg)`;
+
+      renderResults(results);
+      renderAll();
+    }
+
+    function renderWheelSlices() {
+      const g = document.getElementById("wheel-slices");
+      g.innerHTML = "";
+      const n = 7;
+      const step = (2 * Math.PI) / n;
+      for (let i = 0; i < n; i++) {
+        const r = i + 1;
+        const a0 = i * step - Math.PI / 2;
+        const a1 = (i + 1) * step - Math.PI / 2;
+        const x0 = 100 + 96 * Math.cos(a0);
+        const y0 = 100 + 96 * Math.sin(a0);
+        const x1 = 100 + 96 * Math.cos(a1);
+        const y1 = 100 + 96 * Math.sin(a1);
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", `M100,100 L${x0},${y0} A96,96 0 0,1 ${x1},${y1} Z`);
+        path.setAttribute("fill", RARITY_COLORS[r]);
+        path.setAttribute("stroke", "#0b1120");
+        path.setAttribute("stroke-width", "1.5");
+        g.appendChild(path);
+
+        const mid = (a0 + a1) / 2;
+        const tx = 100 + 64 * Math.cos(mid);
+        const ty = 100 + 64 * Math.sin(mid);
+        const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        text.setAttribute("x", tx);
+        text.setAttribute("y", ty + 4);
+        text.setAttribute("text-anchor", "middle");
+        text.setAttribute("fill", "#0b1120");
+        text.setAttribute("font-size", "12");
+        text.setAttribute("font-weight", "800");
+        text.textContent = `${r}★`;
+        g.appendChild(text);
+      }
+    }
+
+    function renderProfiles() {
+      const sel = document.getElementById("profile-select");
+      sel.innerHTML = "";
+      for (const [id, p] of Object.entries(state.profiles)) {
+        const opt = document.createElement("option");
+        opt.value = id;
+        opt.textContent = `${p.name} (5★ ${p.pity[5]}/${p.config.hardPity[5]})`;
+        if (id === state.activeProfileId) opt.selected = true;
+        sel.appendChild(opt);
+      }
+    }
+
+    function renderPityCards() {
+      const p = getProfile();
+      const wrap = document.getElementById("pity-cards");
+      wrap.innerHTML = "";
+      for (const r of [5, 6, 7]) {
+        const cur = Number(p.pity[r]) || 0;
+        const hard = Number(p.config.hardPity[r]) || 1;
+        const soft = Number(p.config.softPity[r]) || 0;
+        const pct = Math.min(100, Math.round((cur / hard) * 100));
+        const card = document.createElement("div");
+        card.className = "pity-card";
+        card.style.borderColor = RARITY_COLORS[r];
+        card.innerHTML = `
+          <div class="row between">
+            <strong style="color:${RARITY_COLORS[r]}">${"★".repeat(r)} ${r} نجوم</strong>
+            <span style="font-size:1.15rem;font-weight:800;">${cur} / ${hard}</span>
+          </div>
+          <div class="bar"><div style="width:${pct}%"></div></div>
+          <div class="row between muted">
+            <span>متبقي ${Math.max(0, hard - cur)}</span>
+            <span>Soft: ${soft}</span>
+          </div>
+        `;
+        wrap.appendChild(card);
+      }
+      document.getElementById("diag-bar").textContent =
+        `Profile: ${p.name} | Total Pulls: ${p.pullCount} | Pity 5★=${p.pity[5]}/${p.config.hardPity[5]}, 6★=${p.pity[6]}/${p.config.hardPity[6]}, 7★=${p.pity[7]}/${p.config.hardPity[7]}`;
+    }
+
+    function renderResults(results) {
+      const grid = document.getElementById("results-grid");
+      grid.innerHTML = "";
+      for (const item of results) {
+        const d = document.createElement("div");
+        d.className = "pull-card";
+        d.style.borderColor = RARITY_COLORS[item.rarity];
+        d.innerHTML = `<div style="color:${RARITY_COLORS[item.rarity]};font-weight:800;">${"★".repeat(item.rarity)}</div><div>${item.name}</div>`;
+        grid.appendChild(d);
+      }
+    }
+
+    function renderHistory() {
+      const p = getProfile();
+      const list = document.getElementById("history-list");
+      list.innerHTML = "";
+      if (!p.history.length) {
+        list.innerHTML = `<div class="muted">لا توجد سحبات بعد.</div>`;
+        return;
+      }
+      for (const h of p.history.slice(0, 60)) {
+        const row = document.createElement("div");
+        row.className = "history-item";
+        row.innerHTML = `<span><strong style="color:${RARITY_COLORS[h.rarity]}">${h.rarity}★</strong> ${h.name}</span><span class="muted">Pity 5/6/7: ${h.pitySnapshot[5]}/${h.pitySnapshot[6]}/${h.pitySnapshot[7]}</span>`;
+        list.appendChild(row);
+      }
+    }
+
+    function renderRatesEditor() {
+      const p = getProfile();
+      const grid = document.getElementById("rates-grid");
+      grid.innerHTML = "";
+      for (let r = 1; r <= 7; r++) {
+        const box = document.createElement("div");
+        box.className = "rate-box";
+        let pityFields = "";
+        if (r >= 5) {
+          pityFields = `
+            <label class="muted">Soft Pity</label>
+            <input type="number" min="1" data-soft="${r}" value="${p.config.softPity[r]}" />
+            <label class="muted">Hard Pity</label>
+            <input type="number" min="1" data-hard="${r}" value="${p.config.hardPity[r]}" />
+          `;
+        }
+        box.innerHTML = `
+          <strong style="color:${RARITY_COLORS[r]}">${r}★ Rate (%)</strong>
+          <input type="number" step="0.1" min="0" data-rate="${r}" value="${p.config.rates[r]}" />
+          ${pityFields}
+        `;
+        grid.appendChild(box);
+      }
+    }
+
+    function renderItems() {
+      const tbody = document.getElementById("items-tbody");
+      tbody.innerHTML = "";
+      state.items.forEach((item, idx) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${item.name}</td>
+          <td style="color:${RARITY_COLORS[item.rarity]};font-weight:700;">${item.rarity}★</td>
+          <td><input type="number" step="0.1" min="0.1" value="${item.weight}" data-w="${idx}" style="width:80px;" /></td>
+          <td><button class="btn-danger" data-del="${idx}">حذف</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+      tbody.querySelectorAll("[data-w]").forEach(inp => {
+        inp.addEventListener("change", e => {
+          const i = Number(e.target.dataset.w);
+          state.items[i].weight = Math.max(0.1, Number(e.target.value) || 1);
+          saveState();
+        });
+      });
+      tbody.querySelectorAll("[data-del]").forEach(btn => {
+        btn.addEventListener("click", e => {
+          if (state.items.length <= 1) return;
+          state.items.splice(Number(e.target.dataset.del), 1);
+          saveState();
+          renderItems();
+        });
+      });
+    }
+
+    function renderAll() {
+      renderProfiles();
+      renderPityCards();
+      renderHistory();
+      renderRatesEditor();
+      renderItems();
+    }
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
+      });
+    });
+
+    document.getElementById("profile-select").addEventListener("change", e => {
+      state.activeProfileId = e.target.value;
+      document.getElementById("results-grid").innerHTML = "";
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById("add-profile-btn").addEventListener("click", () => {
+      const name = document.getElementById("new-profile-name").value.trim();
+      const hard5 = Number(document.getElementById("new-profile-pity5").value) || 40;
+      if (!name) return;
+      const id = `p_${Date.now()}`;
+      state.profiles[id] = createProfile(id, name, hard5);
+      state.activeProfileId = id;
+      document.getElementById("new-profile-name").value = "";
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById("delete-profile-btn").addEventListener("click", () => {
+      const ids = Object.keys(state.profiles);
+      if (ids.length <= 1) return;
+      delete state.profiles[state.activeProfileId];
+      state.activeProfileId = Object.keys(state.profiles)[0];
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById("reset-pity-btn").addEventListener("click", () => {
+      const p = getProfile();
+      p.pity = { 5: 0, 6: 0, 7: 0 };
+      saveState();
+      renderPityCards();
+      renderProfiles();
+    });
+
+    document.getElementById("pull-1-btn").addEventListener("click", () => runPulls(1));
+    document.getElementById("pull-10-btn").addEventListener("click", () => runPulls(10));
+
+    document.getElementById("clear-history-btn").addEventListener("click", () => {
+      getProfile().history = [];
+      saveState();
+      renderHistory();
+    });
+
+    document.getElementById("save-rates-btn").addEventListener("click", () => {
+      const p = getProfile();
+      document.querySelectorAll("[data-rate]").forEach(el => {
+        p.config.rates[Number(el.dataset.rate)] = Math.max(0, Number(el.value) || 0);
+      });
+      document.querySelectorAll("[data-soft]").forEach(el => {
+        p.config.softPity[Number(el.dataset.soft)] = Math.max(1, Number(el.value) || 1);
+      });
+      document.querySelectorAll("[data-hard]").forEach(el => {
+        p.config.hardPity[Number(el.dataset.hard)] = Math.max(1, Number(el.value) || 1);
+      });
+      saveState();
+      renderPityCards();
+      renderProfiles();
+    });
+
+    document.getElementById("add-item-btn").addEventListener("click", () => {
+      const name = document.getElementById("item-name").value.trim();
+      const rarity = Number(document.getElementById("item-rarity").value);
+      const weight = Math.max(0.1, Number(document.getElementById("item-weight").value) || 1);
+      if (!name) return;
+      state.items.push({ id: `i_${Date.now()}`, name, rarity, weight });
+      document.getElementById("item-name").value = "";
+      saveState();
+      renderItems();
+    });
+
+    document.getElementById("export-json-btn").addEventListener("click", () => {
+      document.getElementById("json-io").value = JSON.stringify(state, null, 2);
+    });
+
+    document.getElementById("import-json-btn").addEventListener("click", () => {
+      try {
+        const parsed = JSON.parse(document.getElementById("json-io").value);
+        if (parsed && parsed.profiles) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+          state = loadState();
+          renderAll();
+        }
+      } catch {
+        alert("JSON غير صالح");
+      }
+    });
+
+    renderWheelSlices();
+    renderAll();
+  </script>
+</body>
+</html>
